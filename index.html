@@ -1,0 +1,739 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Taptap Send</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { font-family: 'Figtree', ui-sans-serif, system-ui, sans-serif; line-height: 1.5; scroll-behavior: smooth; }
+    body { background: #fff; color: #171717; }
+    a { color: inherit; text-decoration: none; }
+    img { max-width: 100%; height: auto; display: block; }
+
+    /* ── Page system ── */
+    .page { display: none; }
+    .page.active { display: block; }
+
+    /* ── Navbar ── */
+    .navbar {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+      background: rgba(255,255,255,0.95); backdrop-filter: blur(8px);
+      border-bottom: 1px solid #e5e7eb;
+    }
+    .navbar-inner {
+      max-width: 1200px; margin: 0 auto; padding: 0 1.5rem;
+      display: flex; align-items: center; justify-content: space-between; height: 64px;
+    }
+    .navbar-logo {
+      display: flex; align-items: center; gap: .5rem;
+      font-weight: 700; font-size: 1.2rem; color: #166534; cursor: pointer;
+    }
+    .navbar-logo img { height: 38px; width: auto; }
+    .navbar-links { display: flex; align-items: center; gap: 1.5rem; }
+    .navbar-links a, .navbar-links button {
+      font-size: .95rem; font-weight: 500; color: #374151;
+      transition: color .2s; background: none; border: none; cursor: pointer;
+      font-family: inherit; padding: 0;
+    }
+    .navbar-links a:hover, .navbar-links button:hover { color: #16a34a; }
+    .navbar-btn {
+      background: #16a34a !important; color: #fff !important;
+      padding: .45rem 1.1rem !important; border-radius: 8px;
+      font-weight: 600 !important; font-size: .9rem !important; transition: background .2s;
+    }
+    .navbar-btn:hover { background: #15803d !important; }
+    /* Mobile menu */
+    .hamburger { display: none; flex-direction: column; gap: 5px; cursor: pointer; padding: 4px; }
+    .hamburger span { width: 24px; height: 2px; background: #374151; border-radius: 2px; transition: .3s; }
+    .mobile-menu {
+      display: none; position: fixed; top: 64px; left: 0; right: 0; z-index: 99;
+      background: #fff; border-bottom: 1px solid #e5e7eb;
+      padding: 1rem 1.5rem; flex-direction: column; gap: .8rem;
+    }
+    .mobile-menu.open { display: flex; }
+    .mobile-menu a, .mobile-menu button {
+      font-size: 1rem; font-weight: 500; color: #374151; background: none;
+      border: none; cursor: pointer; font-family: inherit; text-align: left; padding: .4rem 0;
+    }
+
+    /* ── Ticker ── */
+    .ticker-wrap {
+      background: #052e16; color: #86efac;
+      font-size: .82rem; overflow: hidden; padding: .45rem 0; margin-top: 64px;
+    }
+    .ticker-inner { display: flex; gap: 3rem; width: max-content; animation: ticker 28s linear infinite; }
+    .ticker-inner span { white-space: nowrap; }
+    @keyframes ticker { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+
+    /* ── Hero ── */
+    .hero-section { position: relative; min-height: 92vh; display: flex; align-items: center; overflow: hidden; }
+    .hero-bg { position: absolute; inset: 0; }
+    .hero-canvas { width: 100%; height: 100%; display: block; }
+    .hero-overlay { position: absolute; inset: 0; background: linear-gradient(135deg,rgba(7,26,18,.45) 0%,rgba(7,26,18,.1) 100%); }
+    .hero-soft-glow { position: absolute; border-radius: 50%; filter: blur(80px); pointer-events: none; }
+    .hero-soft-glow-1 { width: 500px; height: 500px; background: rgba(22,163,74,.18); top: -100px; right: -100px; }
+    .hero-soft-glow-2 { width: 300px; height: 300px; background: rgba(134,239,172,.08); bottom: 50px; left: 10%; }
+    .hero-grid {
+      position: relative; z-index: 2;
+      max-width: 1200px; margin: 0 auto; padding: 5rem 1.5rem 3rem;
+      display: grid; grid-template-columns: 1fr 1fr; align-items: center; gap: 3rem;
+    }
+    .hero-content { color: #fff; }
+    .hero-content h1 { font-size: clamp(2rem, 4vw, 3.2rem); font-weight: 800; line-height: 1.15; margin-bottom: 1.2rem; }
+    .hero-subtitle { font-size: 1.1rem; color: rgba(255,255,255,.82); margin-bottom: 2rem; line-height: 1.7; }
+    .hero-actions { display: flex; gap: 1rem; flex-wrap: wrap; margin-bottom: 1.8rem; }
+
+    /* ── Buttons ── */
+    .btn-primary {
+      background: #16a34a; color: #fff !important; padding: .75rem 1.8rem;
+      border-radius: 10px; font-weight: 700; font-size: 1rem; display: inline-block;
+      transition: background .2s, transform .2s; box-shadow: 0 4px 20px rgba(22,163,74,.4);
+      border: none; cursor: pointer; font-family: inherit;
+    }
+    .btn-primary:hover { background: #15803d; transform: translateY(-2px); }
+    .btn-secondary {
+      background: rgba(255,255,255,.12); color: #fff !important; padding: .75rem 1.8rem;
+      border-radius: 10px; font-weight: 600; font-size: 1rem; display: inline-block;
+      border: 1.5px solid rgba(255,255,255,.3); backdrop-filter: blur(6px);
+      transition: background .2s, transform .2s; cursor: pointer; font-family: inherit;
+    }
+    .btn-secondary:hover { background: rgba(255,255,255,.22); transform: translateY(-2px); }
+    .hero-license img { height: 44px; width: auto; }
+    .hero-image { display: flex; justify-content: center; }
+    .hero-float { animation: float 3.5s ease-in-out infinite; }
+    @keyframes float { 0%,100%{transform:translateY(0);}50%{transform:translateY(-18px);} }
+    .hero-image img { max-height: 520px; width: auto; filter: drop-shadow(0 20px 40px rgba(0,0,0,.3)); }
+
+    /* Phone upload placeholder */
+    .phone-placeholder {
+      width: 260px; height: 500px; border-radius: 36px;
+      border: 2px dashed rgba(255,255,255,.3);
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      color: rgba(255,255,255,.5); gap: .8rem; cursor: pointer;
+      transition: border-color .2s;
+    }
+    .phone-placeholder:hover { border-color: rgba(255,255,255,.6); }
+    .phone-placeholder svg { width: 48px; height: 48px; }
+    .phone-placeholder p { font-size: .9rem; text-align: center; }
+    #phoneFileInput { display: none; }
+
+    /* ── Sections ── */
+    .container { max-width: 1200px; margin: 0 auto; padding: 0 1.5rem; }
+    .section { padding: 5rem 0; }
+    .section-soft { background: #f0fdf4; padding: 5rem 0; }
+    .section-title { font-size: clamp(1.7rem, 3vw, 2.3rem); font-weight: 800; color: #171717; margin-bottom: 1rem; text-align: center; }
+    .section-subtitle { font-size: 1.1rem; color: #525252; margin-bottom: 3rem; text-align: center; max-width: 600px; margin-left: auto; margin-right: auto; }
+    .card-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1.5rem; }
+
+    /* ── Feature Cards ── */
+    .info-card { text-align: center; padding: 2rem; border-radius: 1rem; background: #196642; color: #fff; transition: box-shadow .3s, transform .3s; }
+    .info-card:hover { box-shadow: 0 20px 40px rgba(0,0,0,.15); transform: translateY(-8px); }
+    .feature-icon { width: 70px; height: 70px; margin: 0 auto 1rem; display: flex; align-items: center; justify-content: center; overflow: hidden; font-size: 2.6rem; }
+    .feature-icon img { width: 70px; height: 70px; object-fit: contain; flex-shrink: 0; }
+    .feature-icon img.img-broken { display: none; }
+    .feature-icon .icon-fallback { display: none; }
+    .feature-icon img.img-broken + .icon-fallback { display: block; }
+    .info-card h3 { font-size: 1.15rem; font-weight: 700; margin-bottom: .75rem; }
+    .info-card p { color: rgba(255,255,255,.88); font-size: .97rem; line-height: 1.65; }
+
+    /* ── Steps ── */
+    .step-card { text-align: center; padding: 2rem; border-radius: 1rem; background: #fff; border: 1px solid #e5e7eb; transition: box-shadow .3s, transform .3s; }
+    .step-card:hover { box-shadow: 0 20px 40px rgba(0,0,0,.08); transform: translateY(-8px); }
+    .step-number {
+      width: 52px; height: 52px; border-radius: 50%;
+      background: linear-gradient(135deg,#16a34a,#052e16); color: #fff;
+      font-size: 1.4rem; font-weight: 800; display: flex; align-items: center; justify-content: center; margin: 0 auto 1.2rem;
+    }
+    .step-card h3 { font-size: 1.1rem; font-weight: 700; color: #171717; margin-bottom: .6rem; }
+    .step-card p { color: #525252; font-size: .95rem; line-height: 1.65; }
+
+    /* ── CTA ── */
+    .cta-section { background: linear-gradient(135deg,#052e16,#14532d); padding: 5rem 0; }
+    .cta-box { text-align: center; color: #fff; }
+    .cta-box h2 { font-size: clamp(1.8rem,3vw,2.5rem); font-weight: 800; margin-bottom: 1rem; }
+    .cta-box p { font-size: 1.1rem; color: rgba(255,255,255,.8); margin-bottom: 2rem; }
+    .btn-light {
+      background: #fff; color: #166534 !important; padding: .8rem 2rem; border-radius: 10px;
+      font-weight: 700; font-size: 1rem; display: inline-block;
+      transition: background .2s, transform .2s; box-shadow: 0 4px 20px rgba(0,0,0,.15);
+    }
+    .btn-light:hover { background: #f0fdf4; transform: translateY(-2px); }
+
+    /* ── FAQ ── */
+    .faq-section { padding: 5rem 0; }
+    .faq-wrap { max-width: 720px; margin: 0 auto; display: flex; flex-direction: column; gap: .8rem; }
+    .faq-item { border: 1.5px solid #e5e7eb; border-radius: 12px; overflow: hidden; background: #fff; }
+    .faq-item.is-open { border-color: #16a34a; }
+    .faq-question {
+      width: 100%; background: none; border: none; cursor: pointer; font-family: inherit;
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 1.1rem 1.4rem; font-size: 1rem; font-weight: 600; color: #171717; text-align: left; gap: 1rem;
+    }
+    .faq-question:hover { color: #16a34a; }
+    .faq-icon { font-size: 1.5rem; line-height: 1; transition: transform .3s; flex-shrink: 0; color: #16a34a; }
+    .faq-icon.rotate { transform: rotate(45deg); }
+    .faq-answer { overflow: hidden; transition: max-height .35s ease, opacity .3s ease; }
+    .faq-answer-inner { padding: 0 1.4rem 1.2rem; color: #525252; font-size: .97rem; line-height: 1.75; }
+
+    /* ── Footer ── */
+    .footer { background: #052e16; color: rgba(255,255,255,.7); padding: 2rem 0; text-align: center; font-size: .9rem; }
+    .footer a { color: #86efac; }
+
+    /* ── Inner Pages ── */
+    .inner-page { padding: 6rem 0 4rem; min-height: 80vh; }
+    .inner-page h1 { font-size: clamp(1.8rem,3vw,2.5rem); font-weight: 800; color: #052e16; margin-bottom: 1rem; }
+    .inner-page p { color: #525252; line-height: 1.8; margin-bottom: 1rem; }
+    .inner-page .back-btn {
+      display: inline-flex; align-items: center; gap: .5rem;
+      background: #16a34a; color: #fff; padding: .6rem 1.4rem; border-radius: 8px;
+      font-weight: 600; font-size: .9rem; cursor: pointer; border: none; font-family: inherit;
+      margin-bottom: 2rem; transition: background .2s;
+    }
+    .inner-page .back-btn:hover { background: #15803d; }
+
+    /* Contact page */
+    .contact-card {
+      background: #f0fdf4; border-radius: 1rem; padding: 2.5rem;
+      border: 1px solid #bbf7d0; max-width: 500px;
+    }
+    .contact-card h2 { font-size: 1.4rem; font-weight: 700; color: #052e16; margin-bottom: 1.5rem; }
+    .contact-item {
+      display: flex; align-items: center; gap: 1rem; padding: 1rem 0;
+      border-bottom: 1px solid #dcfce7;
+    }
+    .contact-item:last-child { border-bottom: none; }
+    .contact-icon { width: 44px; height: 44px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 1.4rem; flex-shrink: 0; }
+    .contact-icon.wa { background: #dcfce7; }
+    .contact-icon.mail { background: #e0f2fe; }
+    .contact-label { font-size: .82rem; color: #6b7280; margin-bottom: .1rem; }
+    .contact-value { font-weight: 600; color: #171717; }
+    .wa-btn {
+      display: inline-flex; align-items: center; gap: .5rem;
+      background: #25d366; color: #fff; padding: .7rem 1.6rem;
+      border-radius: 10px; font-weight: 700; font-size: 1rem;
+      margin-top: 1.5rem; transition: background .2s, transform .2s;
+    }
+    .wa-btn:hover { background: #1ebe5d; transform: translateY(-2px); }
+
+    @media (max-width: 768px) {
+      .hero-grid { grid-template-columns: 1fr; text-align: center; }
+      .hero-actions { justify-content: center; }
+      .hero-image { display: none; }
+      .navbar-links { display: none; }
+      .hamburger { display: flex; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ── Navbar ── -->
+<nav class="navbar">
+  <div class="navbar-inner">
+    <div class="navbar-logo" onclick="showPage('home')">
+      <img src="https://images.squarespace-cdn.com/content/v1/5355ed0ae4b0753f93e22adc/1643154529160-7EMGW99W8XZAOH7PU42E/Tap+Tap+Send.png?format=1500w"
+           alt="" onerror="this.style.display='none'">
+      <span>Taptap Send</span>
+    </div>
+    <div class="navbar-links">
+      <button onclick="showPage('home')">হোম</button>
+      <button onclick="showPage('home','features')">ফিচার</button>
+      <button onclick="showPage('home','how')">কিভাবে</button>
+      <button onclick="showPage('home','faq')">FAQ</button>
+      <button onclick="showPage('contact')">যোগাযোগ</button>
+      <a class="navbar-btn" id="navDownloadBtn" href="taptapsend.apk" download="taptapsend.apk">ডাউনলোড করুন</a>
+    </div>
+    <div class="hamburger" id="hamburger" onclick="toggleMenu()">
+      <span></span><span></span><span></span>
+    </div>
+  </div>
+</nav>
+
+<!-- Mobile Menu -->
+<div class="mobile-menu" id="mobileMenu">
+  <button onclick="showPage('home');toggleMenu()">হোম</button>
+  <button onclick="showPage('home','features');toggleMenu()">ফিচার</button>
+  <button onclick="showPage('home','how');toggleMenu()">কিভাবে</button>
+  <button onclick="showPage('home','faq');toggleMenu()">FAQ</button>
+  <button onclick="showPage('contact');toggleMenu()">যোগাযোগ</button>
+  <a href="taptapsend.apk" download="taptapsend.apk" style="color:#16a34a;font-weight:700;">ডাউনলোড করুন</a>
+</div>
+
+<!-- ════════════════════════════════════
+     PAGE: HOME
+═════════════════════════════════════ -->
+<div id="page-home" class="page active">
+
+  <!-- Ticker -->
+  <div class="ticker-wrap">
+    <div class="ticker-inner">
+      <span>🇸🇦 সৌদি রিয়াল (SAR) ৩৪.৫০</span>
+      <span>🇦🇪 সংযুক্ত আরব আমিরাত (AED) ৩৫.৫০</span>
+      <span>🇲🇾 মালয়েশিয়া (MYR) ২৯.৫০</span>
+      <span>🇸🇬 সিঙ্গাপুর (SGD) ৯৬.৩০</span>
+      <span>🇴🇲 ওমান (OMR) ২৯.৩০ টাকা</span>
+      <span>🇸🇦 সৌদি রিয়াল (SAR) ৩৪.৫০</span>
+      <span>🇦🇪 সংযুক্ত আরব আমিরাত (AED) ৩৫.৫০</span>
+      <span>🇲🇾 মালয়েশিয়া (MYR) ২৯.৫০</span>
+      <span>🇸🇬 সিঙ্গাপুর (SGD) ৯৬.৩০</span>
+      <span>🇴🇲 ওমান (OMR) ২৯.৩০ টাকা</span>
+    </div>
+  </div>
+
+  <!-- Hero -->
+  <section class="hero-section">
+    <div class="hero-bg">
+      <canvas id="heroCanvas" class="hero-canvas"></canvas>
+      <span class="hero-overlay"></span>
+      <span class="hero-soft-glow hero-soft-glow-1"></span>
+      <span class="hero-soft-glow hero-soft-glow-2"></span>
+    </div>
+    <div class="hero-grid">
+      <div class="hero-content">
+        <h1>প্রবাস থেকে বাংলাদেশে টাকা পাঠান</h1>
+        <p class="hero-subtitle">দ্রুত, নিরাপদ এবং সাশ্রয়ী আন্তর্জাতিক রেমিট্যান্স সেবা। কয়েকটি ক্লিকেই বিশ্বের যেকোনো প্রান্ত থেকে আপনার প্রিয়জনদের কাছে টাকা পাঠান।</p>
+        <div class="hero-actions">
+          <!-- WHITE text on green bg -->
+          <a class="btn-primary" href="taptapsend.apk" download="taptapsend.apk"
+             style="color:#fff !important;">ডাউনলোড করুন</a>
+          <!-- WhatsApp contact -->
+          <a class="btn-secondary" href="https://wa.me/880000000"
+             target="_blank" rel="noopener" style="color:#fff !important;">যোগাযোগ করুন</a>
+        </div>
+        <div class="hero-license">
+          <img src="https://newwev.serverpoint.top/uploads/1775939567_badge.png" alt="badge" onerror="this.style.display='none'">
+        </div>
+      </div>
+      <!-- Phone image: shows ss.png if available, else upload placeholder -->
+      <div class="hero-image hero-float" id="heroImgWrap">
+        <img id="heroPhoneImg"
+             src="ss.png"
+             alt="Taptap Send App"
+             style="max-height:520px;width:auto;filter:drop-shadow(0 20px 40px rgba(0,0,0,.3));"
+             onerror="showPhonePlaceholder()">
+      </div>
+    </div>
+  </section>
+
+  <!-- Why Choose -->
+  <section class="section" id="features">
+    <div class="container">
+      <h2 class="section-title">কেন আমাদের বেছে নেবেন</h2>
+      <p class="section-subtitle">রেমিট্যান্স প্রেরণে সেরা অ্যাপ</p>
+      <div class="card-grid">
+        <div class="info-card">
+          <div class="feature-icon">
+            <img src="https://newwev.serverpoint.top/uploads/feature-items/1775952221_feature_item.png"
+                 alt="" onerror="this.classList.add('img-broken')">
+            <span class="icon-fallback">💱</span>
+          </div>
+          <h3>বেশি এক্সচেঞ্জ রেট</h3>
+          <p>প্রতিযোগিতামূলক স্বচ্ছ রেট, কোনো গোপন ফি নেই</p>
+        </div>
+        <div class="info-card">
+          <div class="feature-icon">
+            <img src="https://newwev.serverpoint.top/uploads/1775941322_feature_item.png"
+                 alt="" onerror="this.classList.add('img-broken')">
+            <span class="icon-fallback">⚡</span>
+          </div>
+          <h3>অটো সার্ভার</h3>
+          <p>ঘন্টার পর ঘন্টা নয়, সেকেন্ডেই পৌঁছে যায়</p>
+        </div>
+        <div class="info-card">
+          <div class="feature-icon">
+            <img src="https://newwev.serverpoint.top/uploads/1775941347_feature_item.png"
+                 alt="" onerror="this.classList.add('img-broken')">
+            <span class="icon-fallback">🔒</span>
+          </div>
+          <h3>নিরাপদ ও নির্ভরযোগ্য</h3>
+          <p>Taptap Send লেনদেনকে রাখতে সর্বদা সচেষ্ট</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- How It Works -->
+  <section class="section section-soft" id="how">
+    <div class="container" style="margin-top:-65px;padding-top:65px;">
+      <h2 class="section-title">কিভাবে রিসেলার হবেন</h2>
+      <p class="section-subtitle">তিনটি সহজ ধাপে হোন</p>
+      <div class="card-grid">
+        <div class="step-card">
+          <div class="step-number">১</div>
+          <h3>অ্যাকাউন্ট খুলুন</h3>
+          <p>মাত্র কয়েক মিনিটে ফোন নাম্বার দিয়ে সাইন আপ করুন</p>
+        </div>
+        <div class="step-card">
+          <div class="step-number">২</div>
+          <h3>তথ্য ভেরিফাই করুন</h3>
+          <p>আপনার দেওয়া তথ্য যাচাই করে একাউন্ট সক্রিয় করুন</p>
+        </div>
+        <div class="step-card">
+          <div class="step-number">৩</div>
+          <h3>রেমিট্যান্স করুন</h3>
+          <p>পছন্দের পেমেন্ট পদ্ধতিতে ডিপোজিট করে রেমিট্যান্স পাঠান</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- CTA -->
+  <section class="cta-section">
+    <div class="container cta-box">
+      <h2>শুরু করতে প্রস্তুত?</h2>
+      <p>হাজারো সন্তুষ্ট রিসেলারের সাথে যোগ দিন</p>
+      <a class="btn-light" href="taptapsend.apk" download="taptapsend.apk">ডাউনলোড করুন</a>
+    </div>
+  </section>
+
+  <!-- FAQ -->
+  <section class="faq-section" id="faq">
+    <div class="container">
+      <h2 class="section-title">সাধারণ জিজ্ঞাসা</h2>
+      <p class="section-subtitle">আপনার মনের প্রশ্নের উত্তর খুঁজুন</p>
+      <div class="faq-wrap" id="faqWrap"></div>
+    </div>
+  </section>
+
+  <!-- Footer -->
+  <footer class="footer">
+    <div class="container">
+      <p>© 2026 Taptap Send. All rights reserved. | ঢাকা, বাংলাদেশ |
+        <a href="https://wa.me/880000000" target="_blank">WhatsApp: +880000000</a>
+      </p>
+    </div>
+  </footer>
+</div><!-- /page-home -->
+
+
+<!-- ════════════════════════════════════
+     PAGE: CONTACT
+═════════════════════════════════════ -->
+<div id="page-contact" class="page">
+  <div class="ticker-wrap" style="margin-top:64px;">
+    <div class="ticker-inner">
+      <span>যোগাযোগ করুন — আমরা সাহায্য করতে প্রস্তুত</span>
+      <span>📞 WhatsApp: +880000000</span>
+      <span>যোগাযোগ করুন — আমরা সাহায্য করতে প্রস্তুত</span>
+      <span>📞 WhatsApp: +880000000</span>
+    </div>
+  </div>
+  <div class="inner-page">
+    <div class="container">
+      <button class="back-btn" onclick="showPage('home')">← হোমে ফিরুন</button>
+      <h1>যোগাযোগ করুন</h1>
+      <p>আমাদের সাথে যোগাযোগ করতে নিচের WhatsApp লিংক ব্যবহার করুন। আমরা যত দ্রুত সম্ভব উত্তর দেব।</p>
+      <div class="contact-card" style="margin-top:2rem;">
+        <h2>📬 আমাদের যোগাযোগ তথ্য</h2>
+        <div class="contact-item">
+          <div class="contact-icon wa">💬</div>
+          <div>
+            <div class="contact-label">WhatsApp</div>
+            <div class="contact-value">+880000000</div>
+          </div>
+        </div>
+        <div class="contact-item">
+          <div class="contact-icon mail">📧</div>
+          <div>
+            <div class="contact-label">ইমেইল</div>
+            <div class="contact-value">support@taptapsend.com</div>
+          </div>
+        </div>
+        <div class="contact-item">
+          <div class="contact-icon" style="background:#fef9c3;">📍</div>
+          <div>
+            <div class="contact-label">ঠিকানা</div>
+            <div class="contact-value">ঢাকা, বাংলাদেশ</div>
+          </div>
+        </div>
+        <a class="wa-btn" href="https://wa.me/880000000" target="_blank" rel="noopener">
+          <svg width="22" height="22" viewBox="0 0 32 32" fill="currentColor">
+            <path d="M16 0C7.163 0 0 7.163 0 16c0 2.815.736 5.454 2.024 7.741L0 32l8.479-2.002A15.93 15.93 0 0016 32c8.837 0 16-7.163 16-16S24.837 0 16 0zm0 29.333a13.27 13.27 0 01-6.776-1.854l-.486-.289-4.993 1.179 1.228-4.864-.317-.499A13.272 13.272 0 012.667 16C2.667 8.636 8.636 2.667 16 2.667S29.333 8.636 29.333 16 23.364 29.333 16 29.333zm7.27-9.956c-.397-.198-2.349-1.158-2.714-1.29-.364-.132-.629-.198-.894.198-.264.397-1.026 1.29-1.257 1.555-.231.265-.463.298-.861.099-.397-.198-1.678-.618-3.196-1.972-1.181-1.052-1.978-2.351-2.21-2.748-.231-.397-.025-.612.174-.809.179-.178.397-.464.596-.695.198-.231.264-.397.397-.661.132-.265.066-.497-.033-.695-.099-.198-.894-2.152-1.224-2.947-.322-.774-.65-.669-.894-.681-.231-.011-.497-.013-.762-.013-.264 0-.695.099-.1059.497-.363.397-1.389 1.357-1.389 3.311 0 1.954 1.422 3.842 1.62 4.107.198.265 2.797 4.27 6.78 5.989.948.409 1.688.653 2.265.836.952.303 1.818.26 2.502.158.763-.113 2.349-.961 2.681-1.889.331-.927.331-1.722.231-1.889-.099-.165-.364-.264-.762-.463z"/>
+          </svg>
+          WhatsApp এ চ্যাট করুন
+        </a>
+      </div>
+    </div>
+  </div>
+  <footer class="footer">
+    <div class="container">
+      <p>© 2026 Taptap Send. All rights reserved. | ঢাকা, বাংলাদেশ</p>
+    </div>
+  </footer>
+</div><!-- /page-contact -->
+
+
+<!-- ════════════════════════════════════
+     PAGE: FEATURES (dedicated)
+═════════════════════════════════════ -->
+<div id="page-features" class="page">
+  <div class="ticker-wrap" style="margin-top:64px;"><div class="ticker-inner"><span>আমাদের ফিচার সমূহ</span><span>বেশি রেট · দ্রুত ট্রান্সফার · নিরাপদ · সহজ</span><span>আমাদের ফিচার সমূহ</span><span>বেশি রেট · দ্রুত ট্রান্সফার · নিরাপদ · সহজ</span></div></div>
+  <div class="inner-page">
+    <div class="container">
+      <button class="back-btn" onclick="showPage('home')">← হোমে ফিরুন</button>
+      <h1>আমাদের ফিচার সমূহ</h1>
+      <p>Taptap Send ব্যবহার করে প্রবাসীরা সহজেই, নিরাপদে এবং সর্বোচ্চ রেটে দেশে টাকা পাঠাতে পারেন।</p>
+      <div class="card-grid" style="margin-top:2.5rem;">
+        <div class="info-card"><div class="feature-icon"><span class="icon-fallback" style="display:block;">💱</span></div><h3>বেশি এক্সচেঞ্জ রেট</h3><p>প্রতিযোগিতামূলক স্বচ্ছ রেট, কোনো গোপন ফি নেই</p></div>
+        <div class="info-card"><div class="feature-icon"><span class="icon-fallback" style="display:block;">⚡</span></div><h3>অটো সার্ভার</h3><p>সেকেন্ডেই টাকা পৌঁছে যায় — কোনো দেরি নেই</p></div>
+        <div class="info-card"><div class="feature-icon"><span class="icon-fallback" style="display:block;">🔒</span></div><h3>নিরাপদ ও নির্ভরযোগ্য</h3><p>সর্বোচ্চ নিরাপত্তায় আপনার লেনদেন সুরক্ষিত</p></div>
+        <div class="info-card"><div class="feature-icon"><span class="icon-fallback" style="display:block;">📱</span></div><h3>সহজ ইন্টারফেস</h3><p>যেকেউ সহজেই ব্যবহার করতে পারবেন</p></div>
+        <div class="info-card"><div class="feature-icon"><span class="icon-fallback" style="display:block;">🌍</span></div><h3>৪০+ দেশ</h3><p>বিশ্বের ৪০টিরও বেশি দেশ থেকে পাঠাতে পারবেন</p></div>
+        <div class="info-card"><div class="feature-icon"><span class="icon-fallback" style="display:block;">🎯</span></div><h3>রিসেলার সুবিধা</h3><p>রিসেলার হয়ে অতিরিক্ত আয় করুন</p></div>
+      </div>
+    </div>
+  </div>
+  <footer class="footer"><div class="container"><p>© 2026 Taptap Send. All rights reserved.</p></div></footer>
+</div>
+
+
+<!-- ════════════════════════════════════
+     PAGE: HOW IT WORKS
+═════════════════════════════════════ -->
+<div id="page-how" class="page">
+  <div class="ticker-wrap" style="margin-top:64px;"><div class="ticker-inner"><span>কিভাবে রিসেলার হবেন — মাত্র ৩টি ধাপে শুরু করুন</span><span>কিভাবে রিসেলার হবেন — মাত্র ৩টি ধাপে শুরু করুন</span></div></div>
+  <div class="inner-page">
+    <div class="container">
+      <button class="back-btn" onclick="showPage('home')">← হোমে ফিরুন</button>
+      <h1>কিভাবে রিসেলার হবেন</h1>
+      <p>মাত্র তিনটি সহজ ধাপে Taptap Send-এর রিসেলার হয়ে অতিরিক্ত আয় করুন।</p>
+      <div class="card-grid" style="margin-top:2.5rem;">
+        <div class="step-card"><div class="step-number">১</div><h3>অ্যাকাউন্ট খুলুন</h3><p>মাত্র কয়েক মিনিটে ফোন নাম্বার দিয়ে সাইন আপ করুন এবং প্রয়োজনীয় তথ্য দিন।</p></div>
+        <div class="step-card"><div class="step-number">২</div><h3>তথ্য ভেরিফাই করুন</h3><p>আপনার জাতীয় পরিচয়পত্র ও প্রয়োজনীয় ডকুমেন্ট জমা দিয়ে একাউন্ট সক্রিয় করুন।</p></div>
+        <div class="step-card"><div class="step-number">৩</div><h3>রেমিট্যান্স শুরু করুন</h3><p>ডিপোজিট করে রিসেলার হিসেবে রেমিট্যান্স সেবা প্রদান শুরু করুন এবং কমিশন উপার্জন করুন।</p></div>
+      </div>
+      <div style="text-align:center;margin-top:3rem;">
+        <a href="taptapsend.apk" download="taptapsend.apk" class="btn-primary" style="color:#fff !important;">এখনই ডাউনলোড করুন</a>
+      </div>
+    </div>
+  </div>
+  <footer class="footer"><div class="container"><p>© 2026 Taptap Send. All rights reserved.</p></div></footer>
+</div>
+
+
+<!-- ════════════════════════════════════
+     PAGE: FAQ
+═════════════════════════════════════ -->
+<div id="page-faq" class="page">
+  <div class="ticker-wrap" style="margin-top:64px;"><div class="ticker-inner"><span>সাধারণ জিজ্ঞাসা — আপনার প্রশ্নের উত্তর এখানে</span><span>সাধারণ জিজ্ঞাসা — আপনার প্রশ্নের উত্তর এখানে</span></div></div>
+  <div class="inner-page">
+    <div class="container">
+      <button class="back-btn" onclick="showPage('home')">← হোমে ফিরুন</button>
+      <h1>সাধারণ জিজ্ঞাসা (FAQ)</h1>
+      <div class="faq-wrap" id="faqWrap2" style="margin-top:2rem;"></div>
+    </div>
+  </div>
+  <footer class="footer"><div class="container"><p>© 2026 Taptap Send. All rights reserved.</p></div></footer>
+</div>
+
+
+<!-- Hidden file input for phone image -->
+<input type="file" id="phoneFileInput" accept="image/*">
+
+<script>
+/* ══════════════════════════════
+   PAGE ROUTER
+══════════════════════════════ */
+function showPage(id, scrollTo) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  const target = document.getElementById('page-' + id);
+  if (target) target.classList.add('active');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+
+  // If we want to scroll to a section within home
+  if (id === 'home' && scrollTo) {
+    setTimeout(() => {
+      const el = document.getElementById(scrollTo);
+      if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 100);
+  }
+
+  // Re-init canvas if returning home
+  if (id === 'home') initCanvas();
+}
+
+function toggleMenu() {
+  document.getElementById('mobileMenu').classList.toggle('open');
+}
+
+/* ══════════════════════════════
+   PHONE IMAGE UPLOAD / ss.png
+══════════════════════════════ */
+function showPhonePlaceholder() {
+  const wrap = document.getElementById('heroImgWrap');
+  wrap.innerHTML = `
+    <div class="phone-placeholder" onclick="document.getElementById('phoneFileInput').click()">
+      <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2">
+        <rect x="12" y="4" width="24" height="40" rx="4"/>
+        <circle cx="24" cy="38" r="2"/>
+        <path d="M20 8h8"/>
+      </svg>
+      <p>ss.png এখানে রাখুন<br>অথবা ক্লিক করে আপলোড করুন</p>
+    </div>`;
+}
+
+document.getElementById('phoneFileInput').addEventListener('change', function(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const url = URL.createObjectURL(file);
+  const wrap = document.getElementById('heroImgWrap');
+  wrap.innerHTML = `
+    <img src="${url}" alt="App Screenshot"
+      style="max-height:520px;width:auto;filter:drop-shadow(0 20px 40px rgba(0,0,0,.3));border-radius:24px;"
+      class="hero-float">`;
+});
+
+/* ══════════════════════════════
+   HERO CANVAS ANIMATION
+══════════════════════════════ */
+let canvasRaf;
+function initCanvas() {
+  if (canvasRaf) cancelAnimationFrame(canvasRaf);
+  const canvas = document.getElementById('heroCanvas');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  const r = {
+    canvas,ctx,width:0,height:0,xC:0,yC:0,
+    stepCount:0,particles:[],lifespan:900,popPerBirth:1,
+    maxPop:180,birthFreq:3,gridSize:10,gridSteps:0,grid:[],gridMaxIndex:0,
+    setup(){this.resize();this.ctx.imageSmoothingEnabled=false;this.buildGrid();this.initDraw();},
+    resize(){
+      this.width=canvas.offsetWidth||window.innerWidth;
+      this.height=canvas.offsetHeight||window.innerHeight;
+      canvas.width=this.width;canvas.height=this.height;
+      this.xC=this.width/2;this.yC=this.height/2;
+    },
+    buildGrid(){
+      this.gridSteps=Math.floor(1000/this.gridSize);this.grid=[];let idx=0;
+      for(let e=-500;e<500;e+=this.gridSize){
+        for(let a=-500;a<500;a+=this.gridSize){
+          const l=Math.sqrt(e*e+a*a),h=110;
+          let p=l<h?255/h*l:255-Math.min(255,(l-h)/2);
+          const gs=this.gridSize,gs1=this.gridSteps;
+          this.grid.push({x:e,y:a,busyAge:0,spotIndex:idx,
+            isEdge:e===-500?'left':e===-500+gs*(gs1-1)?'right':a===-500?'top':a===-500+gs*(gs1-1)?'bottom':false,
+            field:p});idx++;
+        }
+      }
+      this.gridMaxIndex=idx;
+    },
+    birth(){
+      const i=Math.floor(Math.random()*this.gridMaxIndex),e=this.grid[i];
+      this.particles.push({hue:135+Math.floor(Math.random()*20),sat:70+Math.floor(Math.random()*10),
+        lum:45+Math.floor(Math.random()*10),x:e.x,y:e.y,xLast:e.x,yLast:e.y,
+        xSpeed:0,ySpeed:0,age:0,ageSinceStuck:0,
+        attractor:{oldIndex:i,gridSpotIndex:i},name:'s'+Math.ceil(1e7*Math.random())});
+    },
+    kill(n){this.particles=this.particles.filter(p=>p.name!==n);},
+    move(){
+      for(let i=0;i<this.particles.length;i++){
+        const e=this.particles[i];e.xLast=e.x;e.yLast=e.y;
+        let a=e.attractor.gridSpotIndex,l=this.grid[a];
+        if(Math.random()<.5){
+          if(l.isEdge){e.ageSinceStuck++;}
+          else{
+            const nb=[this.grid[a-1],this.grid[a+1],this.grid[a-this.gridSteps],this.grid[a+this.gridSteps]];
+            const C=25;let N=nb[0];
+            for(const S of nb)if(S&&S.field+C*Math.random()>N.field+C*Math.random())N=S;
+            if(N&&(N.busyAge===0||N.busyAge>15)){
+              e.ageSinceStuck=0;e.attractor.oldIndex=a;e.attractor.gridSpotIndex=N.spotIndex;
+              l=N;l.busyAge=1;
+            }else{e.ageSinceStuck++;}
+          }
+          if(e.ageSinceStuck>=10)this.kill(e.name);
+        }
+        const h=.4,px=e.x-l.x,py=e.y-l.y;
+        e.xSpeed+=-8*px;e.ySpeed+=-8*py;e.xSpeed*=h;e.ySpeed*=h;
+        e.x+=.1*e.xSpeed;e.y+=.1*e.ySpeed;
+        e.age++;if(e.age>this.lifespan)this.kill(e.name);
+      }
+    },
+    initDraw(){
+      ctx.clearRect(0,0,this.width,this.height);
+      const g=ctx.createRadialGradient(this.width/2,this.height/2,100,this.width/2,this.height/2,this.width);
+      g.addColorStop(0,'#14532d');g.addColorStop(.45,'#0f3d26');g.addColorStop(1,'#071a12');
+      ctx.fillStyle=g;ctx.fillRect(0,0,this.width,this.height);
+    },
+    draw(){
+      ctx.fillStyle='rgba(7,26,18,0.10)';ctx.fillRect(0,0,this.width,this.height);
+      for(let i=0;i<this.particles.length;i++){
+        const e=this.particles[i],a=e.hue+this.stepCount/40,p=.3;
+        const f=this.dxy(e.xLast,e.yLast),y=this.dxy(e.x,e.y);
+        const b=this.grid[e.attractor.gridSpotIndex],j=this.dxy(b.x,b.y);
+        ctx.beginPath();ctx.moveTo(f.x,f.y);ctx.lineTo(y.x,y.y);
+        ctx.strokeStyle=`hsla(${a},${e.sat}%,${e.lum}%,${p})`;ctx.lineWidth=1.1;ctx.stroke();ctx.closePath();
+        ctx.beginPath();ctx.arc(j.x,j.y,1.4,0,Math.PI*2);
+        ctx.fillStyle=`hsla(${a},${e.sat}%,${e.lum+8}%,${p+.12})`;ctx.fill();ctx.closePath();
+      }
+    },
+    evolve(){
+      this.stepCount++;
+      this.grid.forEach(g=>{if(g.busyAge>0)g.busyAge++;});
+      if(this.stepCount%this.birthFreq===0&&this.particles.length+this.popPerBirth<this.maxPop)this.birth();
+      this.move();this.draw();
+    },
+    dxy(x,y){return{x:this.xC+x*1.45,y:this.yC+y*1.45};}
+  };
+  r.setup();
+  const loop=()=>{r.evolve();canvasRaf=requestAnimationFrame(loop);};loop();
+  window.addEventListener('resize',()=>{r.resize();r.buildGrid();r.initDraw();});
+}
+initCanvas();
+
+/* ══════════════════════════════
+   FAQ Builder (shared)
+══════════════════════════════ */
+const faqs=[
+  {q:'Taptap Send কী?',
+   a:'Taptap Send একটি ডিজিটাল রেমিট্যান্স সার্ভিস। বৈধ চ্যানেলে সর্বোচ্চ রেটে এবং দ্রুততার সাথে প্রিয়জনের কাছে টাকা পাঠানো যায়।'},
+  {q:'ডিপোজিট করবেন কিভাবে?',
+   a:'UK, ইউরোপ, উত্তর আমেরিকা, মধ্যপ্রাচ্যসহ ৪০+ দেশে ভেরিফাইড পার্টনার একাউন্ট রয়েছে। আপনি সৌদি রিয়াল, মালয়সিয়ান রিঙ্গিত বা দুবাই দিরহাম ট্রান্সফার করে Taptap Send অ্যাপে ব্যালেন্স অ্যাড করতে পারবেন।'},
+  {q:'টাকা পৌঁছাতে কত সময় লাগে?',
+   a:'বেশিরভাগ ক্ষেত্রে সেকেন্ডের মধ্যেই বেনিফিশিয়ারির অ্যাকাউন্ট বা মোবাইল ওয়ালেটে জমা হয়। ব্যতিক্রম ক্ষেত্রে আমরা লাইভ ট্র্যাকিং নোটিফিকেশন পাঠাই।'},
+  {q:'রিসেলার হওয়ার সুবিধা কী?',
+   a:'রিসেলার হলে প্রতিটি লেনদেনে কমিশন পাবেন। নিজের নেটওয়ার্কে রেমিট্যান্স সেবা দিয়ে অতিরিক্ত আয় করার সুযোগ পাবেন।'},
+  {q:'অ্যাপটি কোথা থেকে ডাউনলোড করব?',
+   a:'এই পেজের "ডাউনলোড করুন" বাটনে ক্লিক করলে taptapsend.apk ফাইলটি ডাউনলোড হবে। তারপর আপনার Android ফোনে ইন্সটল করুন।'}
+];
+
+function buildFaq(wrapId) {
+  const wrap = document.getElementById(wrapId);
+  if (!wrap) return;
+  let openIdx = null;
+  const items = [];
+  faqs.forEach((f, i) => {
+    const div = document.createElement('div');
+    div.className = 'faq-item';
+    const btn = document.createElement('button');
+    btn.type = 'button'; btn.className = 'faq-question';
+    btn.innerHTML = `<span>${f.q}</span><span class="faq-icon">+</span>`;
+    const ans = document.createElement('div');
+    ans.className = 'faq-answer';
+    ans.style.cssText = 'max-height:0px;opacity:0;';
+    ans.innerHTML = `<div class="faq-answer-inner"><p>${f.a}</p></div>`;
+    btn.addEventListener('click', () => {
+      const isOpen = openIdx === i;
+      items.forEach(it => {
+        it.ans.style.maxHeight = '0px'; it.ans.style.opacity = '0';
+        it.div.classList.remove('is-open');
+        it.btn.querySelector('.faq-icon').classList.remove('rotate');
+      });
+      openIdx = null;
+      if (!isOpen) {
+        ans.style.maxHeight = ans.scrollHeight + 'px'; ans.style.opacity = '1';
+        div.classList.add('is-open');
+        btn.querySelector('.faq-icon').classList.add('rotate');
+        openIdx = i;
+      }
+    });
+    div.appendChild(btn); div.appendChild(ans); wrap.appendChild(div);
+    items.push({ div, btn, ans });
+  });
+}
+buildFaq('faqWrap');
+buildFaq('faqWrap2');
+</script>
+</body>
+</html>
